@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>ZOMBIE RUSH — Scent &amp; Echo</title>
-<meta name="claude:search" content="A top-down stealth zombie survival game. Grab a signal flare, reach the helipad and hold out until the rescue chopper lands, while zombies track you by sound and smell. A dark, rainy city block lit by flashlight, played with keyboard and mouse.">
+<meta name="claude:search" content="A top-down stealth zombie survival game. Grab a signal flare, reach the helipad and hold out until the rescue chopper lands, while zombies track you by sound and smell. A dark, rainy city block lit by flashlight, played with keyboard and mouse or touch controls.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f15'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23d9463e' stroke-width='2.5' stroke-dasharray='4 3'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23e2a44c'/%3E%3C/svg%3E" />
 <meta name="description" content="A tense 4-minute stealth zombie survival game driven by hyper-hearing, 5m proximity smell, shifting wind, blood trails, and fading blackout lighting." />
 <style>
@@ -600,6 +600,26 @@
   #vignetteOverlay::after { content:""; position:absolute; inset:0; opacity:.09; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
   #hudTop, #hudTopRight { margin-top: env(safe-area-inset-top, 0px); }
   #hudVitals, #hudGear { margin-bottom: env(safe-area-inset-bottom, 0px); }
+  #gameCanvas { touch-action: none; }
+  body { overscroll-behavior: none; -webkit-touch-callout: none; }
+  .overlay { justify-content: flex-start; overflow-y: auto; }
+  .overlay > * { flex-shrink: 0; }
+  .overlay > :first-child { margin-top: auto; }
+  .overlay > :last-child { margin-bottom: auto; }
+  .touch-help, #touchPad, #stick { display: none; }
+  body.touch .key-strip { display: none; }
+  body.touch .touch-help { display: block; margin-top: 14px; font-size: 13px; color: var(--muted); }
+  #touchPad { position: fixed; right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); grid-template-columns: repeat(3, 56px); grid-auto-rows: 52px; gap: 6px; z-index: 15; touch-action: none; }
+  #touchPad button { border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(11,15,21,.6); color: var(--text); font: 700 12px system-ui, sans-serif; touch-action: none; }
+  #touchPad button.on, #touchPad button:active { background: rgba(226,164,76,.55); }
+  #touchPad [data-a="fire"] { grid-column: span 2; background: rgba(217,70,62,.65); font-size: 16px; }
+  #stick { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); z-index: 14; pointer-events: none; }
+  #stick i { position: absolute; left: 31px; top: 31px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.35); }
+  body.touch #hudVitals { top: 8px; bottom: auto; left: calc(8px + env(safe-area-inset-left, 0px)); width: 168px; padding: 8px; }
+  body.touch #hudGear { top: 156px; bottom: auto; right: auto; left: calc(8px + env(safe-area-inset-left, 0px)); padding: 6px 10px; gap: 8px; pointer-events: none; }
+  body.touch #hudTopRight { right: calc(8px + env(safe-area-inset-right, 0px)); }
+  @media (orientation: portrait) { body.touch #hudVitals, body.touch #hudTopRight { top: 66px; } body.touch #hudGear { top: 214px; } }
+  @media (max-height: 500px) { .title-mark { font-size: 40px; } .title-sub { margin-bottom: 12px; } }
 </style>
 </head>
 <body>
@@ -661,7 +681,7 @@
 <div id="hudGear" class="hud-hidden">
   <div class="gear-slot">
     <div id="ammoPips" class="ammo-pips"></div>
-    <div class="gear-key">LMB · <span id="ammoText">6</span></div>
+    <div class="gear-key">AMMO <span id="ammoText">6</span></div>
   </div>
   <div class="gear-slot">
     <div id="bottleVal" class="gear-val">2</div>
@@ -682,11 +702,19 @@
   </div>
 </div>
 
-<!-- Title Overlay -->
+<div id="stick"><i></i></div>
+  <div id="touchPad">
+    <button data-a="light">Light</button><button data-a="heal">Heal</button><button data-a="bottle">Bottle</button>
+    <button data-a="quiet">Quiet</button><button data-a="use">Use</button><button data-a="shove">Shove</button>
+    <button data-a="run">Run</button><button data-a="fire">Fire</button>
+  </div>
+
+  <!-- Title Overlay -->
 <div id="titleOverlay" class="overlay">
   <h1 class="title-mark">ZOMBIE <span>RUSH</span></h1>
   <div class="title-sub">Scent &amp; Echo · Extract Before Blackout</div>
   <button id="playBtn" class="primary-btn">Enter Block 7</button>
+    <div class="touch-help">Drag on the left to move, touch the right to aim. Best held sideways.</div>
   <div class="key-strip">
     <span class="key-item"><kbd>WASD</kbd> Move</span>
     <span class="key-item"><kbd>CTRL</kbd>/<kbd>C</kbd> Crouch</span>
@@ -790,18 +818,19 @@
   worldFloorCanvas.height = WORLD_H;
   const wfctx = worldFloorCanvas.getContext('2d');
 
+  let isTouch = window.matchMedia('(pointer: coarse)').matches, zoom = 1;
   let viewW = window.innerWidth;
   let viewH = window.innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   function resize() {
-    viewW = window.innerWidth;
-    viewH = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(viewW * dpr);
-    canvas.height = Math.floor(viewH * dpr);
-    canvas.style.width = viewW + 'px';
-    canvas.style.height = viewH + 'px';
+    const w = window.innerWidth, h = window.innerHeight;
+    zoom = isTouch ? Math.max(0.55, Math.min(1, Math.min(w, h) / 600)) : 1;
+    viewW = w / zoom; viewH = h / zoom;
+    dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    document.body.classList.toggle('touch', isTouch);
     lightCanvas.width = Math.max(320, Math.floor(viewW * 0.65));
     lightCanvas.height = Math.max(180, Math.floor(viewH * 0.65));
   }
@@ -2070,7 +2099,7 @@
   function toast(msg, kind = 'normal', duration = 3.2) {
     const el = document.createElement('div');
     el.className = 'toast' + (kind === 'danger' ? ' danger' : kind === 'good' ? ' good' : '');
-    el.textContent = msg;
+    el.textContent = isTouch ? msg.replace(/ \((Q\/RMB|H)\)/, '').replace('SPACE', 'SHOVE') : msg;
     ui.toastArea.appendChild(el);
     while (ui.toastArea.children.length > 3) ui.toastArea.removeChild(ui.toastArea.firstChild);
     setTimeout(() => {
@@ -2893,6 +2922,7 @@
     // Update mouse world position
     mouse.worldX = cam.x - viewW / 2 + mouse.x;
     mouse.worldY = cam.y - viewH / 2 + mouse.y;
+    if (isTouch) { mouse.worldX = player.x + Math.cos(touch.aim) * touch.dist; mouse.worldY = player.y + Math.sin(touch.aim) * touch.dist; }
     if (!player.hidingIn) {
       player.angle = Math.atan2(mouse.worldY - player.y, mouse.worldX - player.x);
     }
@@ -2931,6 +2961,10 @@
     if (keys['KeyS'] || keys['ArrowDown']) my += 1;
     if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
     if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (isTouch && (touch.mx || touch.my)) {
+      mx = touch.mx; my = touch.my;
+      if (touch.aimId === null && performance.now() > touch.aimUntil) { touch.aim = Math.atan2(my, mx); touch.dist = 220; }
+    }
     const moving = mx !== 0 || my !== 0;
 
     player.crouching = !!(keys['ControlLeft'] || keys['ControlRight'] || keys['KeyC']);
@@ -3228,7 +3262,7 @@
   // =========================================================================
   function render() {
     ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
 
     const shakeX = (Math.random() - 0.5) * cam.shake * 2;
     const shakeY = (Math.random() - 0.5) * cam.shake * 2;
@@ -3509,7 +3543,7 @@
         ctx.fillStyle = '#f2ede4';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(it.label, it.x, py);
+        ctx.fillText(isTouch ? it.label.replace('[E]', 'USE:') : it.label, it.x, py);
       }
 
       // Compact orbiting objective compass arrow around player!
@@ -4086,7 +4120,7 @@
       fg.addColorStop(0, `rgba(0,0,0,${0.98 * player.flashlightFlicker})`);
       fg.addColorStop(0.7, `rgba(0,0,0,${0.75 * player.flashlightFlicker})`);
       fg.addColorStop(1, 'rgba(0,0,0,0)');
-      lctx.filter = 'blur(5px)';
+      lctx.filter = isTouch ? 'none' : 'blur(5px)';
       lctx.fillStyle = fg;
       lctx.fill();
       lctx.filter = 'none';
@@ -4373,7 +4407,8 @@
   canvas.addEventListener('mousedown', e => {
     audio.init();
     if (gameState !== 'playing') return;
-    if (e.button === 0) {
+    if (isTouch) return;
+      if (e.button === 0) {
       mouse.down = true;
       fireWeapon();
     } else if (e.button === 2) {
@@ -4406,9 +4441,67 @@
   let lastT = performance.now();
   buildWorld(); // Populate live animated title canvas immediately!
 
+  const pad = document.getElementById('touchPad'), stick = document.getElementById('stick'), knob = stick.firstElementChild;
+  const touch = { mx: 0, my: 0, aim: -Math.PI / 2, dist: 220, moveId: null, aimId: null, aimUntil: 0, bx: 0, by: 0 };
+  function releaseTouch() {
+    touch.mx = touch.my = 0; touch.moveId = touch.aimId = null; stick.style.display = 'none';
+    keys.ShiftLeft = keys.KeyC = keys.Space = false;
+    pad.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
+  }
+  function aimAt(e) {
+    const dx = e.clientX / zoom - (player.x - cam.x + viewW / 2);
+    const dy = e.clientY / zoom - (player.y - cam.y + viewH / 2);
+    touch.aim = Math.atan2(dy, dx); touch.dist = Math.hypot(dx, dy);
+  }
+  function moveStick(e) {
+    const dx = e.clientX - touch.bx, dy = e.clientY - touch.by, d = Math.hypot(dx, dy), k = d > 40 ? 40 / d : 1;
+    knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    touch.mx = d > 10 ? dx / d : 0; touch.my = d > 10 ? dy / d : 0;
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || gameState !== 'playing') return;
+    canvas.setPointerCapture(e.pointerId);
+    if (touch.moveId === null && e.clientX < window.innerWidth / 2) {
+      touch.moveId = e.pointerId; touch.bx = e.clientX; touch.by = e.clientY;
+      stick.style.display = 'block'; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px';
+      moveStick(e);
+    } else { touch.aimId = e.pointerId; aimAt(e); }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerId === touch.moveId) moveStick(e);
+    else if (e.pointerId === touch.aimId) aimAt(e);
+  });
+  const liftTouch = e => {
+    if (e.pointerId === touch.moveId) { touch.moveId = null; touch.mx = touch.my = 0; stick.style.display = 'none'; }
+    if (e.pointerId === touch.aimId) { touch.aimId = null; touch.aimUntil = performance.now() + 1500; }
+  };
+  canvas.addEventListener('pointerup', liftTouch);
+  canvas.addEventListener('pointercancel', liftTouch);
+  const padActions = {
+    fire: () => fireWeapon(),
+    use: () => interact(),
+    bottle: () => throwDecoy(),
+    heal: () => useMedkit(),
+    shove: () => { keys.Space = true; shove(); },
+    run: b => { keys.ShiftLeft = b.classList.toggle('on'); },
+    quiet: b => { keys.KeyC = b.classList.toggle('on'); },
+    light: () => { if (player.battery > 0) { player.flashlightOn = !player.flashlightOn; audio.playClick(); } }
+  };
+  pad.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button');
+    if (!b || gameState !== 'playing') return;
+    e.preventDefault();
+    padActions[b.dataset.a](b);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => pad.addEventListener(t, e => { if (e.target.closest('[data-a="shove"]')) keys.Space = false; }));
+  pad.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('touchstart', () => { if (!isTouch) { isTouch = true; resize(); } }, { once: true, passive: true });
+
   let bolt = 0, nextBolt = 14, nextGroan = 4;
   function ambience(dt) {
     bolt = Math.max(0, bolt - dt*2.6);
+    pad.style.display = isTouch && gameState === 'playing' ? 'grid' : 'none';
+    if (isTouch && gameState !== 'playing') releaseTouch();
     const hp = (player.hp ?? player.health ?? 100)/100;
     canvas.style.filter = gameState === 'playing' ? `saturate(${0.45+0.45*hp}) contrast(1.08)` : 'none';
     if (gameState !== 'playing') return;
